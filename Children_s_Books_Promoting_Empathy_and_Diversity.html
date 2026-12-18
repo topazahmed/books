@@ -1,0 +1,2620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="sticker">
+  <title>We Are All the Same Inside — Interactive 30-Page Rhyming Picture Book Showcase</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Sticker style tokens */
+      /* Page and surfaces */
+      --background: #fef7ff;
+      --surface-container-low: #ffffff;
+      --surface-container: #f8eef8;
+      --surface-container-high: #f2e8f2;
+
+      /* Ink */
+      --on-surface: #2e1a28;
+      --on-surface-variant: #604868;
+
+      /* Rules */
+      --outline: #907898;
+      --outline-variant: #dcc8e0;
+
+      /* Accents */
+      --primary: #c2207f;
+      --on-primary: #ffffff;
+      --primary-container: #f080c0;
+      --on-primary-container: #2e1a28;
+      --secondary: #7c52aa;
+      --on-secondary: #ffffff;
+      --tertiary: #0096cc;
+      --error: #c53030;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #c2207f;
+      --data-2: #7c52aa;
+      --data-3: #0096cc;
+      --data-4: #d96a00;
+      --data-context: #c8b8d0;
+
+      /* Soft tinted surface companions for illustrations & interactive states */
+      --pink-soft: #fde6f3;
+      --grape-soft: #efe7f8;
+      --sky-soft: #dff4fc;
+      --tangerine-soft: #ffefe0;
+      --positive-soft: #e0f5ea;
+      --skin-warm-1: #f5c6a5;
+      --skin-warm-2: #d99b72;
+      --skin-warm-3: #8d5534;
+      --skin-warm-4: #f9d8c4;
+      --skin-warm-5: #b8734b;
+      --hair-dark: #2b1d26;
+      --hair-brown: #5c3a28;
+      --hair-auburn: #9c4221;
+      --ocean-tint: #eef8fc;
+      --land-tint: #f8eef8;
+      --land-highlight: #fde6f3;
+
+      /* Fonts */
+      --font-headline: 'DM Sans', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-label: 'DM Sans', sans-serif;
+
+      /* Shape */
+      --rounded: 1rem;
+      --rounded-lg: 2rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --shadow-pink: 0 4px 16px rgb(224 64 160 / 0.2);
+      --shadow-pink-deep: 0 10px 28px rgb(224 64 160 / 0.32);
+      --shadow-grape: 0 4px 16px rgb(124 82 170 / 0.2);
+      --shadow-grape-deep: 0 10px 28px rgb(124 82 170 / 0.32);
+      --shadow-sky: 0 4px 16px rgb(0 150 204 / 0.2);
+      --shadow-tangerine: 0 4px 16px rgb(217 106 0 / 0.18);
+      --pop-scale: scale(1.03);
+      --press-scale: scale(0.97);
+      --lift: translateY(-4px);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      /* 3. Shared tokens */
+      --positive: #157f4b;
+      --warning: #a15200;
+      --focus: #c2207f;
+
+      /* Narrative Type Scale */
+      --display-size: clamp(2.5rem, 1.4rem + 4.2vw, 4.5rem);
+      --headline-size: clamp(1.875rem, 1.25rem + 2.2vw, 2.75rem);
+      --subhead-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.65;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-lg);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    /* Typography */
+    .display {
+      font-family: var(--font-headline);
+      font-weight: 900;
+      font-size: var(--display-size);
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md) 0;
+    }
+    .display em {
+      font-style: normal;
+      color: var(--primary);
+    }
+
+    h2.section-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm) 0;
+    }
+    h2.section-title em {
+      font-style: normal;
+      color: var(--primary);
+    }
+
+    h3.card-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .prose-lede {
+      font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3rem);
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: 0 0 var(--space-lg) 0;
+      line-height: 1.6;
+    }
+
+    .prose-body {
+      max-width: 65ch;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-lg) 0;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      margin-bottom: var(--space-md);
+    }
+
+    .label-text {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    /* Buttons & Pills */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--rounded-full);
+      border: none;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover { transform: var(--pop-scale); }
+    .btn:active { transform: var(--press-scale); }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-pink);
+    }
+    .btn-primary:hover { box-shadow: var(--shadow-pink-deep); }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--on-secondary);
+      box-shadow: var(--shadow-grape);
+    }
+    .btn-secondary:hover { box-shadow: var(--shadow-grape-deep); }
+
+    .btn-soft {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      box-shadow: var(--shadow-sky);
+    }
+    .btn-soft:hover {
+      background: var(--pink-soft);
+      color: var(--primary);
+    }
+
+    .btn-quiet {
+      background: transparent;
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-quiet:hover {
+      background: var(--pink-soft);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Cards & Surfaces */
+    .card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      box-shadow: var(--shadow-pink);
+      padding: var(--space-lg);
+    }
+    .card-sky { box-shadow: var(--shadow-sky); }
+    .card-grape { box-shadow: var(--shadow-grape); }
+    .card-tangerine { box-shadow: var(--shadow-tangerine); }
+
+    .card-interactive {
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .card-interactive:hover { transform: var(--lift); }
+
+    /* Hero Section */
+    .hero-panel {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-pink);
+      padding: var(--space-2xl) var(--space-xl);
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+      gap: var(--space-xl);
+      align-items: center;
+    }
+
+    .hero-artwork {
+      background: var(--surface-container);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-md);
+      box-shadow: var(--shadow-sky);
+    }
+
+    .hero-book-caption {
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      text-align: center;
+    }
+
+    /* Asymmetric Key Figures Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+    .stat-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      box-shadow: var(--shadow-pink);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .stat-card:nth-child(2) { box-shadow: var(--shadow-sky); }
+    .stat-card:nth-child(3) { box-shadow: var(--shadow-grape); }
+
+    .stat-value {
+      font-family: var(--font-headline);
+      font-weight: 900;
+      font-size: clamp(2rem, 1.5rem + 1.5vw, 2.75rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+    .stat-card:nth-child(2) .stat-value { color: var(--on-surface); }
+    .stat-card:nth-child(3) .stat-value { color: var(--secondary); }
+
+    .stat-caption {
+      font-size: 0.95rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Section Header */
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    /* Story Spread Studio */
+    .spread-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+      box-shadow: var(--shadow-grape);
+    }
+
+    .spread-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 2px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  background-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .chip:hover {
+      transform: var(--pop-scale);
+      background: var(--surface-container);
+    }
+    .chip[aria-pressed="true"],
+    .chip.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-pink);
+    }
+
+    .chip-grape[aria-pressed="true"],
+    .chip-grape.is-active {
+      background: var(--secondary);
+      color: var(--on-secondary);
+      border-color: var(--secondary);
+      box-shadow: var(--shadow-grape);
+    }
+
+    .spread-wrapper {
+      container-type: inline-size;
+    }
+
+    .book-spread {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-pink-deep);
+      padding: var(--space-xl);
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: stretch;
+    }
+
+    .spread-illustration-page {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .spread-svg-stage {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: var(--rounded);
+      overflow: hidden;
+      background: var(--surface-container-low);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .spread-svg-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .spread-text-page {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-lg);
+    }
+
+    .spread-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .tag-grape {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--grape-soft);
+      color: var(--secondary);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .rhyme-stanza {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding: var(--space-md) 0;
+    }
+
+    .rhyme-line {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: clamp(1.2rem, 1.05rem + 0.6vw, 1.55rem);
+      line-height: 1.45;
+      color: var(--on-surface);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      transition: background-color var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-bounce);
+      cursor: pointer;
+    }
+    .rhyme-line:hover {
+      background: var(--surface-container);
+    }
+    .rhyme-line.is-reading {
+      background: var(--pink-soft);
+      transform: translateX(6px);
+      box-shadow: var(--shadow-pink);
+    }
+
+    .rhyme-word {
+      display: inline-block;
+      padding: 0 var(--space-xs);
+      border-radius: var(--rounded-full);
+      transition: background-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out);
+    }
+    .show-rhymes .rhyme-a {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 900;
+      padding: 0 var(--space-sm);
+    }
+    .show-rhymes .rhyme-b {
+      background: var(--grape-soft);
+      color: var(--secondary);
+      font-weight: 900;
+      padding: 0 var(--space-sm);
+    }
+
+    .refrain-box {
+      background: var(--pink-soft);
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .refrain-box.is-chanting {
+      background: var(--primary-container);
+      transform: var(--pop-scale);
+      box-shadow: var(--shadow-pink-deep);
+    }
+    .refrain-text {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Parallel Perspective Toggle (Outside vs Same Inside) */
+    .perspective-box {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs);
+      gap: var(--space-xs);
+      align-self: flex-start;
+    }
+
+    .seg-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: none;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-bounce),
+                  color var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-bounce);
+    }
+    .seg-btn:hover {
+      color: var(--on-surface);
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-pink);
+    }
+
+    .perspective-copy {
+      margin: 0;
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    .spread-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Lollipop Progress Bar */
+    .progress-wrap {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--tertiary);
+      border-radius: var(--rounded-full);
+      transition: width var(--dur-long) var(--ease-bounce);
+    }
+    .progress-fill-pink {
+      background: var(--primary);
+    }
+
+    /* Canada Map & Character Spotlights */
+    .canada-explorer {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      gap: var(--space-xl);
+      align-items: stretch;
+    }
+
+    .map-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-sky);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    #canada-map {
+      width: 100%;
+      min-height: 400px;
+      height: 420px;
+      border-radius: var(--rounded);
+      background: var(--ocean-tint);
+      position: relative;
+      overflow: hidden;
+    }
+    #canada-map svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .map-attribution {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .character-spotlight-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-pink);
+      padding: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .char-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-lg);
+    }
+
+    .char-avatar-wrap {
+      width: 108px;
+      height: 108px;
+      flex-shrink: 0;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-grape);
+      overflow: hidden;
+    }
+
+    .char-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-md);
+    }
+
+    .char-trait-box {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .char-trait-box p {
+      margin: var(--space-xs) 0 0 0;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+    }
+
+    .char-couplet {
+      background: var(--grape-soft);
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+      font-weight: 700;
+      color: var(--on-surface);
+      font-size: 1.05rem;
+      margin: 0;
+    }
+
+    .friend-roster {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Themes & Empathy Matcher + Book Pacing Chart */
+    .themes-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .empathy-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-md);
+    }
+
+    .empathy-btn-card {
+      text-align: left;
+      border: 2px solid transparent;
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      box-shadow: var(--shadow-pink);
+      padding: var(--space-lg);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .empathy-btn-card:nth-child(2) { box-shadow: var(--shadow-sky); }
+    .empathy-btn-card:nth-child(3) { box-shadow: var(--shadow-grape); }
+    .empathy-btn-card:nth-child(4) { box-shadow: var(--shadow-tangerine); }
+    .empathy-btn-card:hover { transform: var(--lift); }
+    .empathy-btn-card[aria-pressed="true"] {
+      background: var(--pink-soft);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-pink-deep);
+    }
+
+    .empathy-detail-panel {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-grape);
+      padding: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .compare-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-md);
+    }
+
+    .compare-pill-box {
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .compare-outside {
+      background: var(--sky-soft);
+    }
+    .compare-inside {
+      background: var(--pink-soft);
+    }
+
+    .chart-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-sky);
+      padding: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .lollipop-chart {
+      width: 100%;
+      min-height: 260px;
+    }
+
+    /* Read-Along Guide & Checklist */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .prompt-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .prompt-item {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    .pledge-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .pledge-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-height: 52px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 2px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-weight: 600;
+      font-size: 0.98rem;
+      text-align: left;
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  background-color var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out);
+    }
+    .pledge-item:hover {
+      transform: var(--pop-scale);
+      background: var(--surface-container);
+    }
+    .pledge-item[aria-checked="true"] {
+      background: var(--positive-soft);
+      border-color: var(--positive);
+      color: var(--on-surface);
+    }
+
+    .pledge-dot {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: var(--rounded-full);
+      border: 2px solid var(--outline);
+      background: var(--surface-container-low);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--on-primary);
+    }
+    .pledge-item[aria-checked="true"] .pledge-dot {
+      background: var(--positive);
+      border-color: var(--positive);
+    }
+
+    .celebration-banner {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-weight: 700;
+      display: none;
+    }
+    .celebration-banner.is-visible {
+      display: block;
+    }
+
+    /* Sources Footer */
+    .sources-note {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      font-size: 0.92rem;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xl);
+    }
+    .sources-note p { margin: 0; }
+
+    /* Reveal animation */
+    .reveal-section {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity var(--dur-long) var(--ease-out),
+                  transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Container queries */
+    @container (max-width: 720px) {
+      .book-spread {
+        grid-template-columns: 1fr;
+        padding: var(--space-lg);
+      }
+    }
+
+    /* Responsive mobile layout */
+    @media (max-width: 860px) {
+      .hero-panel,
+      .canada-explorer,
+      .themes-grid,
+      .guide-grid {
+        grid-template-columns: 1fr;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .hero-panel {
+        padding: var(--space-lg);
+      }
+      .empathy-cards,
+      .compare-split,
+      .char-detail-grid {
+        grid-template-columns: 1fr;
+      }
+      .char-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal-section {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO SECTION -->
+    <section class="hero-panel" aria-labelledby="book-title">
+      <div>
+        <span class="kicker">Expanded 30-Page Rhyming Edition · Ages 4–8</span>
+        <h1 class="display" id="book-title">We Are All the <em>Same</em> Inside</h1>
+        <p class="prose-lede">
+          Join six-year-old Leo and his friends from Halifax to Vancouver and Iqaluit in an expanded 30-page rhyming picture book celebrating cultural wonder, curious questions, and the feelings every child shares.
+        </p>
+        <div class="btn-row">
+          <a href="#story-studio" class="btn btn-primary">
+            <i data-lucide="book-open" aria-hidden="true"></i>
+            <span>Read a Story Spread</span>
+          </a>
+          <a href="#canada-friends" class="btn btn-secondary">
+            <i data-lucide="map-pin" aria-hidden="true"></i>
+            <span>Meet Leo &amp; Friends</span>
+          </a>
+          <a href="#read-along-guide" class="btn btn-quiet">
+            <i data-lucide="sparkles" aria-hidden="true"></i>
+            <span>Grown-Up &amp; Teacher Guide</span>
+          </a>
+        </div>
+
+        <div class="stats-grid" aria-label="Book highlights">
+          <div class="stat-card">
+            <span class="label-text">Picture Book Length</span>
+            <span class="stat-value">30 Pages</span>
+            <p class="stat-caption">15 full-color spreads with parallel scenes and bouncy couplets</p>
+          </div>
+          <div class="stat-card">
+            <span class="label-text">Canadian Voices</span>
+            <span class="stat-value">6 Friends</span>
+            <p class="stat-caption">Age 6 perspectives across 6 cities and territories</p>
+          </div>
+          <div class="stat-card">
+            <span class="label-text">Read-Aloud Sweet Spot</span>
+            <span class="stat-value">Ages 4–8</span>
+            <p class="stat-caption">Repetitive chant refrain for Pre-K to Grade 3</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-artwork">
+        <svg viewBox="0 0 360 320" width="100%" height="auto" role="img" aria-label="Illustration of six-year-old Leo and his diverse friends smiling around a warm heart and maple leaf emblem">
+          <rect x="8" y="8" width="344" height="304" rx="28" fill="var(--surface-container-low)"/>
+          <circle cx="180" cy="156" r="112" fill="var(--pink-soft)"/>
+          <circle cx="180" cy="156" r="82" fill="var(--sky-soft)"/>
+          <!-- Decorative stars / confetti pills -->
+          <rect x="44" y="42" width="22" height="10" rx="5" fill="var(--primary-container)"/>
+          <rect x="294" y="54" width="24" height="10" rx="5" fill="var(--tertiary)"/>
+          <circle cx="60" cy="264" r="9" fill="var(--secondary)"/>
+          <circle cx="304" cy="256" r="11" fill="var(--data-4)"/>
+
+          <!-- Center Heart + Maple Accent -->
+          <path d="M180 205 C180 205 130 172 130 136 C130 116 146 104 162 104 C172 104 177 110 180 115 C183 110 188 104 198 104 C214 104 230 116 230 136 C230 172 180 205 180 205 Z" fill="var(--primary)"/>
+          <path d="M180 124 L185 138 L199 135 L190 147 L198 156 L183 155 L180 169 L177 155 L162 156 L170 147 L161 135 L175 138 Z" fill="var(--surface-container-low)"/>
+
+          <!-- Leo (Top Left) -->
+          <g transform="translate(86, 86)">
+            <circle cx="0" cy="0" r="28" fill="var(--surface-container-low)"/>
+            <path d="M-20 -6 C-20 -24 20 -24 20 -6" fill="var(--hair-brown)"/>
+            <circle cx="0" cy="2" r="18" fill="var(--skin-warm-1)"/>
+            <circle cx="-6" cy="0" r="2.3" fill="var(--on-surface)"/>
+            <circle cx="6" cy="0" r="2.3" fill="var(--on-surface)"/>
+            <path d="M-6 7 Q0 13 6 7" fill="none" stroke="var(--on-surface)" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="-14" y="20" width="28" height="10" rx="5" fill="var(--primary)"/>
+          </g>
+
+          <!-- Amara (Top Right) -->
+          <g transform="translate(274, 86)">
+            <circle cx="0" cy="0" r="28" fill="var(--surface-container-low)"/>
+            <circle cx="-18" cy="-12" r="9" fill="var(--hair-dark)"/>
+            <circle cx="18" cy="-12" r="9" fill="var(--hair-dark)"/>
+            <circle cx="0" cy="2" r="18" fill="var(--skin-warm-3)"/>
+            <circle cx="-19" cy="3" r="4" fill="var(--tertiary)"/>
+            <circle cx="19" cy="3" r="4" fill="var(--tertiary)"/>
+            <circle cx="-6" cy="0" r="2.3" fill="var(--on-surface)"/>
+            <circle cx="6" cy="0" r="2.3" fill="var(--on-surface)"/>
+            <path d="M-6 7 Q0 13 6 7" fill="none" stroke="var(--on-surface)" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="-14" y="20" width="28" height="10" rx="5" fill="var(--tertiary)"/>
+          </g>
+
+          <!-- Kenji (Bottom Left) -->
+          <g transform="translate(88, 224)">
+            <circle cx="0" cy="0" r="28" fill="var(--surface-container-low)"/>
+            <path d="M-20 -4 C-20 -24 20 -24 20 -4 Z" fill="var(--hair-dark)"/>
+            <circle cx="0" cy="2" r="18" fill="var(--skin-warm-4)"/>
+            <circle cx="-6" cy="0" r="2.3" fill="var(--on-surface)"/>
+            <circle cx="6" cy="0" r="2.3" fill="var(--on-surface)"/>
+            <path d="M-6 7 Q0 13 6 7" fill="none" stroke="var(--on-surface)" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="-14" y="20" width="28" height="10" rx="5" fill="var(--secondary)"/>
+          </g>
+
+          <!-- Maya-Lise (Bottom Right) -->
+          <g transform="translate(272, 224)">
+            <circle cx="0" cy="0" r="28" fill="var(--surface-container-low)"/>
+            <path d="M-21 4 C-22 -22 22 -22 21 4" fill="var(--hair-auburn)"/>
+            <circle cx="0" cy="2" r="18" fill="var(--skin-warm-2)"/>
+            <circle cx="-6" cy="0" r="2.3" fill="var(--on-surface)"/>
+            <circle cx="6" cy="0" r="2.3" fill="var(--on-surface)"/>
+            <path d="M-6 7 Q0 13 6 7" fill="none" stroke="var(--on-surface)" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="-14" y="20" width="28" height="10" rx="5" fill="var(--data-4)"/>
+          </g>
+        </svg>
+        <span class="hero-book-caption">Front Cover Vignette · Leo &amp; Coast-to-Coast Friends</span>
+      </div>
+    </section>
+
+    <!-- SECTION 1: INTERACTIVE STORY PAGE PREVIEWS & READ-ALONG STUDIO -->
+    <section id="story-studio" class="section-block reveal-section" aria-labelledby="studio-heading">
+      <div>
+        <h2 class="section-title" id="studio-heading">Flip through the expanded <em>30-page</em> story spreads</h2>
+        <p class="prose-body">
+          Built on a parallel-perspective picture book structure, every spread contrasts concrete differences on the outside—breakfasts, snow boots, languages, or hearing aids—with a shared emotional moment inside. Use the read-along controls below to step through the rhymes, spotlight rhyming pairs, and chant the recurring refrain together.
+        </p>
+      </div>
+
+      <div class="spread-controls-bar" role="region" aria-label="Story spread and read-along controls">
+        <div class="spread-tabs" id="spread-tabs">
+          <button type="button" class="chip is-active" onclick="selectSpread(0)" aria-pressed="true">Pp. 1–2 · Leo's Morning</button>
+          <button type="button" class="chip" onclick="selectSpread(1)" aria-pressed="false">Pp. 6–7 · Coast to Coast</button>
+          <button type="button" class="chip" onclick="selectSpread(2)" aria-pressed="false">Pp. 12–13 · Lunchbox Wonders</button>
+          <button type="button" class="chip" onclick="selectSpread(3)" aria-pressed="false">Pp. 18–19 · Big Feelings</button>
+          <button type="button" class="chip" onclick="selectSpread(4)" aria-pressed="false">Pp. 24–25 · Rainy Recess</button>
+          <button type="button" class="chip" onclick="selectSpread(5)" aria-pressed="false">Pp. 29–30 · Under One Sky</button>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-read-along" onclick="toggleReadAlong()">
+            <i data-lucide="play" aria-hidden="true"></i>
+            <span>Play Read-Along</span>
+          </button>
+          <button type="button" class="chip chip-grape" id="btn-rhyme-toggle" onclick="toggleRhymePairs()" aria-pressed="false">
+            <i data-lucide="highlighter" aria-hidden="true"></i>
+            <span>Find Rhyme Pairs</span>
+          </button>
+          <button type="button" class="chip" id="btn-sound-toggle" onclick="toggleSound()" aria-pressed="true">
+            <i data-lucide="volume-2" aria-hidden="true"></i>
+            <span>Chimes: On</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="spread-wrapper">
+        <article class="book-spread" id="book-spread-card" aria-live="polite">
+          <!-- Left Page: Dynamic Picture-Book Illustration -->
+          <div class="spread-illustration-page">
+            <div class="spread-meta-row">
+              <span class="badge-pill" id="spread-pages-badge">Pages 1–2 of 30</span>
+              <span class="tag-grape" id="spread-city-tag">Toronto, Ontario</span>
+            </div>
+            <div class="spread-svg-stage" id="spread-svg-stage">
+              <!-- Injected by JS -->
+            </div>
+            <p class="prose-body" id="spread-art-caption" style="margin:0; font-size:0.95rem;">
+              Leo pulls on one green sock and one polka-dot sock before grabbing his sketchbook.
+            </p>
+          </div>
+
+          <!-- Right Page: Rhyming Verse, Chant Refrain & Parallel Lens -->
+          <div class="spread-text-page">
+            <div>
+              <span class="label-text">Tap any line to highlight &amp; chime</span>
+              <div class="rhyme-stanza" id="rhyme-stanza">
+                <!-- Injected by JS -->
+              </div>
+            </div>
+
+            <div class="refrain-box" id="refrain-box">
+              <div class="spread-meta-row">
+                <span class="label-text">Chant-Along Refrain (Ages 4–8)</span>
+                <button type="button" class="btn btn-primary" style="min-height:44px; padding: var(--space-xs) var(--space-md); font-size:0.88rem;" onclick="chantRefrain()">
+                  <i data-lucide="music" aria-hidden="true"></i>
+                  <span>Chant Together!</span>
+                </button>
+              </div>
+              <p class="refrain-text" id="refrain-text">
+                "Different outside, bright and wide—we are all the same inside!"
+              </p>
+            </div>
+
+            <div class="perspective-box">
+              <div class="segmented" role="group" aria-label="Compare outside difference and inside commonality">
+                <button type="button" class="seg-btn" id="lens-outside-btn" onclick="setPerspectiveLens('outside')" aria-pressed="true">Outside Details</button>
+                <button type="button" class="seg-btn" id="lens-inside-btn" onclick="setPerspectiveLens('inside')" aria-pressed="false">Same Inside Heart</button>
+              </div>
+              <p class="perspective-copy" id="perspective-copy"></p>
+            </div>
+
+            <div class="spread-footer">
+              <div class="btn-row">
+                <button type="button" class="btn btn-soft" id="btn-prev-spread" onclick="stepSpread(-1)">
+                  <i data-lucide="arrow-left" aria-hidden="true"></i>
+                  <span>Prev Spread</span>
+                </button>
+                <button type="button" class="btn btn-soft" id="btn-next-spread" onclick="stepSpread(1)">
+                  <span>Next Spread</span>
+                  <i data-lucide="arrow-right" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="progress-wrap">
+                <span class="label-text" id="spread-progress-label">Book Journey: Page 2 of 30</span>
+                <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="30" aria-valuenow="2" id="spread-progressbar">
+                  <div class="progress-fill" id="spread-progress-fill" style="width: 7%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 2: CHARACTER SPOTLIGHTS & CANADA MAP -->
+    <section id="canada-friends" class="section-block reveal-section" aria-labelledby="friends-heading">
+      <div>
+        <h2 class="section-title" id="friends-heading">Meet six-year-old Leo and his friends across <em>Canada</em></h2>
+        <p class="prose-body">
+          Six-year-old Leo loves trading stories with five friends across Canada. Click any city pin on the map or choose a friend below to explore what makes their home unique—and the feelings they share with Leo.
+        </p>
+      </div>
+
+      <div class="friend-roster" id="friend-roster" role="group" aria-label="Select a character">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="canada-explorer">
+        <div class="map-card">
+          <div class="spread-meta-row">
+            <h3 class="card-title" style="margin:0;">Coast-to-Coast Friendship Map</h3>
+            <span class="badge-pill" id="friends-met-badge">1 of 6 Friends Met</span>
+          </div>
+          <div id="canada-map" role="img" aria-label="Interactive vector map of Canada showing Leo in Toronto and five friends in Vancouver, Calgary, Montreal, Halifax, and Iqaluit"></div>
+          <div class="map-attribution">
+            <span>Click a glowing city dot to visit each friend</span>
+            <span>Boundaries: Natural Earth (public domain)</span>
+          </div>
+        </div>
+
+        <aside class="character-spotlight-card" id="character-spotlight" aria-live="polite">
+          <!-- Populated by JS -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECTION 3: THEMES OF EMPATHY & STORY PACING -->
+    <section id="empathy-themes" class="section-block reveal-section" aria-labelledby="themes-heading">
+      <div>
+        <h2 class="section-title" id="themes-heading">Empathy threads woven through every <em>chapter</em></h2>
+        <p class="prose-body">
+          Drawing on classroom research around inclusive picture books, the 30-page arc invites kids aged 4–8 to notice differences with curiosity rather than judgment, and recognize shared human feelings underneath.
+        </p>
+      </div>
+
+      <div class="themes-grid">
+        <div>
+          <div class="empathy-cards" id="empathy-cards">
+            <button type="button" class="empathy-btn-card" onclick="selectTheme(0)" aria-pressed="true">
+              <span class="label-text">Thread 1 · Belonging</span>
+              <h3 class="card-title">First-Day Butterflies</h3>
+              <p class="prose-body" style="margin:0; font-size:0.95rem;">Turning shyness into an invitation for someone sitting alone.</p>
+            </button>
+            <button type="button" class="empathy-btn-card" onclick="selectTheme(1)" aria-pressed="false">
+              <span class="label-text">Thread 2 · Listening</span>
+              <h3 class="card-title">Quiet Comfort First</h3>
+              <p class="prose-body" style="margin:0; font-size:0.95rem;">Sitting gently beside a friend before trying to fix their problem.</p>
+            </button>
+            <button type="button" class="empathy-btn-card" onclick="selectTheme(2)" aria-pressed="false">
+              <span class="label-text">Thread 3 · Culture</span>
+              <h3 class="card-title">Curious, Not "Weird"</h3>
+              <p class="prose-body" style="margin:0; font-size:0.95rem;">Greeting unfamiliar foods, clothes, and languages with warm respect.</p>
+            </button>
+            <button type="button" class="empathy-btn-card" onclick="selectTheme(3)" aria-pressed="false">
+              <span class="label-text">Thread 4 · Differences</span>
+              <h3 class="card-title">Room Under One Umbrella</h3>
+              <p class="prose-body" style="margin:0; font-size:0.95rem;">Celebrating hearing aids, glasses, and brave self-expression.</p>
+            </button>
+          </div>
+
+          <div class="empathy-detail-panel" id="empathy-detail-panel" style="margin-top: var(--space-lg);" aria-live="polite">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <span class="label-text">30-Page Narrative Blueprint</span>
+          <h3 class="card-title">How the 30 pages balance story &amp; empathy</h3>
+          <p class="prose-body" style="margin:0; font-size:0.95rem;">
+            Each 6-page movement guides young readers from noticing everyday details to naming feelings and taking small kind actions.
+          </p>
+          <svg class="lollipop-chart" viewBox="0 0 420 265" role="img" aria-label="Horizontal lollipop chart showing page allocation across five 6-page chapters in the 30-page book">
+            <!-- Dashed Gridlines -->
+            <line x1="165" y1="22" x2="165" y2="225" stroke="var(--outline-variant)" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <line x1="250" y1="22" x2="250" y2="225" stroke="var(--outline-variant)" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <line x1="335" y1="22" x2="335" y2="225" stroke="var(--outline-variant)" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+            <!-- Axis ticks -->
+            <text x="165" y="246" text-anchor="middle" fill="var(--on-surface-variant)" font-size="12" font-weight="600">0 pp</text>
+            <text x="250" y="246" text-anchor="middle" fill="var(--on-surface-variant)" font-size="12" font-weight="600">3 pp</text>
+            <text x="335" y="246" text-anchor="middle" fill="var(--on-surface-variant)" font-size="12" font-weight="600">6 pp</text>
+
+            <!-- Chapter 1 -->
+            <text x="152" y="45" text-anchor="end" fill="var(--on-surface)" font-size="13" font-weight="700">1. Outside Spark</text>
+            <rect x="165" y="34" width="170" height="12" rx="6" fill="var(--data-1)"/>
+            <circle cx="335" cy="40" r="8" fill="var(--data-1)"/>
+            <text x="352" y="45" fill="var(--primary)" font-size="13" font-weight="800">Pp. 1–6</text>
+
+            <!-- Chapter 2 -->
+            <text x="152" y="87" text-anchor="end" fill="var(--on-surface)" font-size="13" font-weight="700">2. Coast to Coast</text>
+            <rect x="165" y="76" width="170" height="12" rx="6" fill="var(--data-2)"/>
+            <circle cx="335" cy="82" r="8" fill="var(--data-2)"/>
+            <text x="352" y="87" fill="var(--secondary)" font-size="13" font-weight="800">Pp. 7–12</text>
+
+            <!-- Chapter 3 -->
+            <text x="152" y="129" text-anchor="end" fill="var(--on-surface)" font-size="13" font-weight="700">3. Lunch &amp; Laughs</text>
+            <rect x="165" y="118" width="170" height="12" rx="6" fill="var(--data-3)"/>
+            <circle cx="335" cy="124" r="8" fill="var(--data-3)"/>
+            <text x="352" y="129" fill="var(--on-surface)" font-size="13" font-weight="800">Pp. 13–18</text>
+
+            <!-- Chapter 4 -->
+            <text x="152" y="171" text-anchor="end" fill="var(--on-surface)" font-size="13" font-weight="700">4. Listening Hearts</text>
+            <rect x="165" y="160" width="170" height="12" rx="6" fill="var(--data-4)"/>
+            <circle cx="335" cy="166" r="8" fill="var(--data-4)"/>
+            <text x="352" y="171" fill="var(--on-surface)" font-size="13" font-weight="800">Pp. 19–24</text>
+
+            <!-- Chapter 5 -->
+            <text x="152" y="213" text-anchor="end" fill="var(--on-surface)" font-size="13" font-weight="700">5. One Sky Finale</text>
+            <rect x="165" y="202" width="170" height="12" rx="6" fill="var(--data-1)"/>
+            <circle cx="335" cy="208" r="8" fill="var(--data-1)"/>
+            <text x="352" y="213" fill="var(--primary)" font-size="13" font-weight="800">Pp. 25–30</text>
+          </svg>
+          <p class="prose-body" style="margin:0; font-size:0.9rem;">
+            Total: 30 rhyming pages (15 double-page spreads), with the chant refrain appearing at the close of every movement.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: READ-ALONG GUIDE & INTERACTIVE CHECKLIST -->
+    <section id="read-along-guide" class="section-block reveal-section" aria-labelledby="guide-heading">
+      <div>
+        <h2 class="section-title" id="guide-heading">Fun read-along features for ages <em>4–8</em></h2>
+        <p class="prose-body">
+          Switch between Pre-K/Kindergarten (ages 4–5) and Primary grades (ages 6–8) to tailor bedtime or classroom carpet conversations, then check off your five interactive Storytime Empathy Pledge steps together.
+        </p>
+      </div>
+
+      <div class="guide-grid">
+        <div class="card card-sky">
+          <div class="spread-meta-row" style="margin-bottom: var(--space-md);">
+            <span class="label-text">Tailored Reading Tips</span>
+            <div class="segmented" role="group" aria-label="Select reader age group">
+              <button type="button" class="seg-btn" id="age-45-btn" onclick="setAgeBand('4-5')" aria-pressed="true">Ages 4–5 · Chant &amp; Spot</button>
+              <button type="button" class="seg-btn" id="age-68-btn" onclick="setAgeBand('6-8')" aria-pressed="false">Ages 6–8 · Talk &amp; Connect</button>
+            </div>
+          </div>
+          <h3 class="card-title" id="age-guide-title">Cozy Lap &amp; Carpet Read-Along (Ages 4–5)</h3>
+          <p class="prose-body" id="age-guide-summary" style="font-size:0.98rem;">
+            Keep the rhythm bouncy! Pause right before the last word of each couplet so young listeners can shout out the rhyming word.
+          </p>
+          <ul class="prompt-list" id="age-guide-prompts">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+
+        <div class="card card-grape">
+          <div class="spread-meta-row" style="margin-bottom: var(--space-sm);">
+            <span class="label-text">Interactive Activity</span>
+            <span class="badge-pill" id="pledge-count-badge">0 / 5 Completed</span>
+          </div>
+          <h3 class="card-title">Our Storytime Empathy Pledge</h3>
+          <p class="prose-body" style="font-size:0.98rem; margin-bottom: var(--space-md);">
+            Tap each activity pill as you complete it together while exploring the book!
+          </p>
+
+          <div class="progress-track" style="margin-bottom: var(--space-md);" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="pledge-progressbar">
+            <div class="progress-fill progress-fill-pink" id="pledge-progress-fill" style="width: 0%;"></div>
+          </div>
+
+          <div class="pledge-list" id="pledge-list">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="celebration-banner" id="pledge-celebration" style="margin-top: var(--space-md);" aria-live="polite">
+            Hooray! You completed all 5 Storytime Empathy Pledge steps—just like Leo and his friends across Canada!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOURCES NOTE -->
+    <footer class="sources-note" aria-label="Sources and literary craft note">
+      <p>
+        <strong>Craft &amp; Literacy Grounding:</strong> Narrative pacing, parallel-perspective spreads, and classroom discussion prompts draw on picture-book craft frameworks and social-emotional learning book guides from <em>Picture Book Builders</em> (Pat Zietlow Miller's "Pick and Commit" structure principles), <em>Clutter-Free Classroom</em> (<em>Same, Same But Different</em> lesson frameworks), <em>The Responsive Counselor</em> (teaching curiosity and respect around diversity), <em>Children's Library Lady</em> (classroom acceptance questions), <em>Read Brightly</em>, and <em>Penguin Random House</em> empathy booklists.
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // DATA: 6 FEATURED SPREADS OF THE 30-PAGE RHYMING BOOK
+    // =========================================================================
+    const SPREADS = [
+      {
+        pages: `Pages 1–2 of 30`,
+        pageNum: 2,
+        city: `Toronto, Ontario`,
+        caption: `Leo pulls on mismatched striped socks and packs his rocket sketchbook for a brand-new school morning.`,
+        outside: `Leo wears one green sock and one polka-dot sock, draws purple planets, and whispers quietly near the coat hooks.`,
+        inside: `Just like kids everywhere, Leo's tummy flips with first-day butterflies—wishing someone will smile and ask to play.`,
+        refrain: `"Different outside, bright and wide—we are all the same inside!"`,
+        lines: [
+          {
+            parts: [
+              { text: `Six-year-old Leo ties `, cls: `` },
+              { text: `mismatched`, cls: `` },
+              { text: ` bright `, cls: `` },
+              { text: `shoes`, cls: `rhyme-a` },
+              { text: `,`, cls: `` }
+            ],
+            plain: `Six-year-old Leo ties mismatched bright shoes,`
+          },
+          {
+            parts: [
+              { text: `Packing his crayons in purples and `, cls: `` },
+              { text: `blues`, cls: `rhyme-a` },
+              { text: `.`, cls: `` }
+            ],
+            plain: `Packing his crayons in purples and blues.`
+          },
+          {
+            parts: [
+              { text: `His knees feel a wobble right outside the `, cls: `` },
+              { text: `door`, cls: `rhyme-b` },
+              { text: `—`, cls: `` }
+            ],
+            plain: `His knees feel a wobble right outside the door—`
+          },
+          {
+            parts: [
+              { text: `Who else has butterflies fluttering `, cls: `` },
+              { text: `more`, cls: `rhyme-b` },
+              { text: `?`, cls: `` }
+            ],
+            plain: `Who else has butterflies fluttering more?`
+          }
+        ],
+        scene: `leoMorning`
+      },
+      {
+        pages: `Pages 6–7 of 30`,
+        pageNum: 7,
+        city: `Halifax & Iqaluit`,
+        caption: `From salty Atlantic docks where Amara spots puffins to crisp northern snowfields where Nuka hears sled bells.`,
+        outside: `Amara wears ocean-blue hearing aids by the harbor; Nuka zips a fur-trimmed parka beneath dancing auroras.`,
+        inside: `Both girls feel their hearts leap at a funny knock-knock joke and a warm hug when the wind blows chilly.`,
+        refrain: `"Different coats and northern skies—same bright wonder in our eyes!"`,
+        lines: [
+          {
+            parts: [
+              { text: `By Halifax waves where the white seagulls `, cls: `` },
+              { text: `glide`, cls: `rhyme-a` },
+              { text: `,`, cls: `` }
+            ],
+            plain: `By Halifax waves where the white seagulls glide,`
+          },
+          {
+            parts: [
+              { text: `Amara hears harbor bells ringing with `, cls: `` },
+              { text: `pride`, cls: `rhyme-a` },
+              { text: `.`, cls: `` }
+            ],
+            plain: `Amara hears harbor bells ringing with pride.`
+          },
+          {
+            parts: [
+              { text: `Up north in Iqaluit, Nuka laughs in the `, cls: `` },
+              { text: `snow`, cls: `rhyme-b` },
+              { text: `—`, cls: `` }
+            ],
+            plain: `Up north in Iqaluit, Nuka laughs in the snow—`
+          },
+          {
+            parts: [
+              { text: `Warm cocoa feels cozy wherever you `, cls: `` },
+              { text: `go`, cls: `rhyme-b` },
+              { text: `!`, cls: `` }
+            ],
+            plain: `Warm cocoa feels cozy wherever you go!`
+          }
+        ],
+        scene: `coastToCoast`
+      },
+      {
+        pages: `Pages 12–13 of 30`,
+        pageNum: 13,
+        city: `Vancouver & Calgary`,
+        caption: `Lunchboxes pop open at noon: steamed dumplings, spiced flatbreads, and crisp apple slices shared across the table.`,
+        outside: `Kenji opens warm steamed buns with chopsticks while Tarek unwraps saffron flatbread cooked by his grandmother.`,
+        inside: `When bellies rumble at noon, every child lights up at a favorite family recipe made with love.`,
+        refrain: `"Different snacks to taste and try—same big smiles at lunchtime!"`,
+        lines: [
+          {
+            parts: [
+              { text: `Kenji brings dumplings all fluffy and `, cls: `` },
+              { text: `sweet`, cls: `rhyme-a` },
+              { text: `,`, cls: `` }
+            ],
+            plain: `Kenji brings dumplings all fluffy and sweet,`
+          },
+          {
+            parts: [
+              { text: `While Tarek shares flatbread, a family `, cls: `` },
+              { text: `treat`, cls: `rhyme-a` },
+              { text: `.`, cls: `` }
+            ],
+            plain: `While Tarek shares flatbread, a family treat.`
+          },
+          {
+            parts: [
+              { text: `Leo asks kindly, "May I try a `, cls: `` },
+              { text: `bite`, cls: `rhyme-b` },
+              { text: `?"`, cls: `` }
+            ],
+            plain: `Leo asks kindly, "May I try a bite?"`
+          },
+          {
+            parts: [
+              { text: `New flavors taste friendly when manners shine `, cls: `` },
+              { text: `bright`, cls: `rhyme-b` },
+              { text: `!`, cls: `` }
+            ],
+            plain: `New flavors taste friendly when manners shine bright!`
+          }
+        ],
+        scene: `lunchboxWonders`
+      },
+      {
+        pages: `Pages 18–19 of 30`,
+        pageNum: 19,
+        city: `Montréal, Québec`,
+        caption: `When Maya-Lise's block bridge tumbles down before sharing time, Leo remembers how quiet listening helps most.`,
+        outside: `Maya-Lise hides her face behind her hands while other kids rush to shout quick fixes.`,
+        inside: `Every six-year-old knows that sting of frustration—and how healing it feels when a friend simply sits close.`,
+        refrain: `"Different tears and stormy days—same kind listening helps always!"`,
+        lines: [
+          {
+            parts: [
+              { text: `Crash go the blocks in a clattering `, cls: `` },
+              { text: `heap`, cls: `rhyme-a` },
+              { text: `!`, cls: `` }
+            ],
+            plain: `Crash go the blocks in a clattering heap!`
+          },
+          {
+            parts: [
+              { text: `Maya-Lise sighs as her worries grow `, cls: `` },
+              { text: `deep`, cls: `rhyme-a` },
+              { text: `.`, cls: `` }
+            ],
+            plain: `Maya-Lise sighs as her worries grow deep.`
+          },
+          {
+            parts: [
+              { text: `Leo sits softly and lends her an `, cls: `` },
+              { text: `ear`, cls: `rhyme-b` },
+              { text: `—`, cls: `` }
+            ],
+            plain: `Leo sits softly and lends her an ear—`
+          },
+          {
+            parts: [
+              { text: `No rushing, no fixing, just staying right `, cls: `` },
+              { text: `near`, cls: `rhyme-b` },
+              { text: `.`, cls: `` }
+            ],
+            plain: `No rushing, no fixing, just staying right near.`
+          }
+        ],
+        scene: `bigFeelings`
+      },
+      {
+        pages: `Pages 24–25 of 30`,
+        pageNum: 25,
+        city: `Across Every Playground`,
+        caption: `Sudden spring rain sends puddles splashing, and Leo opens a giant red umbrella wide enough for the whole crew.`,
+        outside: `Rubber boots come in polka dots, yellow stripes, and tall snow-ready buckles.`,
+        inside: `Nobody wants to be left out in the drizzle—making room for one more friend warms everyone up.`,
+        refrain: `"Step right under, side by side—we are all the same inside!"`,
+        lines: [
+          {
+            parts: [
+              { text: `Raindrops go plink on the playground `, cls: `` },
+              { text: `slide`, cls: `rhyme-a` },
+              { text: `,`, cls: `` }
+            ],
+            plain: `Raindrops go plink on the playground slide,`
+          },
+          {
+            parts: [
+              { text: `Leo's umbrella pops open so `, cls: `` },
+              { text: `wide`, cls: `rhyme-a` },
+              { text: `!`, cls: `` }
+            ],
+            plain: `Leo's umbrella pops open so wide!`
+          },
+          {
+            parts: [
+              { text: `"Room for one more!" calls Amara with `, cls: `` },
+              { text: `glee`, cls: `rhyme-b` },
+              { text: `—`, cls: `` }
+            ],
+            plain: `"Room for one more!" calls Amara with glee—`
+          },
+          {
+            parts: [
+              { text: `Six pairs of boots splash in `, cls: `` },
+              { text: `harmony`, cls: `rhyme-b` },
+              { text: `!`, cls: `` }
+            ],
+            plain: `Six pairs of boots splash in harmony!`
+          }
+        ],
+        scene: `rainyRecess`
+      },
+      {
+        pages: `Pages 29–30 of 30`,
+        pageNum: 30,
+        city: `One Canadian Sky`,
+        caption: `As twilight paints stars from coast to coast to coast, six friends wave goodnight beneath the very same moon.`,
+        outside: `Different time zones, bedtime songs, and blankets tucked around six beds across Canada.`,
+        inside: `Every child gazes up at the same glowing moon, dreaming big dreams for tomorrow's adventures.`,
+        refrain: `"Different outside, bright and wide—we are all the same inside!"`,
+        lines: [
+          {
+            parts: [
+              { text: `Twilight drifts softly from sea unto `, cls: `` },
+              { text: `sea`, cls: `rhyme-a` },
+              { text: `,`, cls: `` }
+            ],
+            plain: `Twilight drifts softly from sea unto sea,`
+          },
+          {
+            parts: [
+              { text: `Blankets tuck tight around you and `, cls: `` },
+              { text: `me`, cls: `rhyme-a` },
+              { text: `.`, cls: `` }
+            ],
+            plain: `Blankets tuck tight around you and me.`
+          },
+          {
+            parts: [
+              { text: `Different paths sparkle where each of us `, cls: `` },
+              { text: `grows`, cls: `rhyme-b` },
+              { text: `—`, cls: `` }
+            ],
+            plain: `Different paths sparkle where each of us grows—`
+          },
+          {
+            parts: [
+              { text: `One moon above us, and every heart `, cls: `` },
+              { text: `knows`, cls: `rhyme-b` },
+              { text: `!`, cls: `` }
+            ],
+            plain: `One moon above us, and every heart knows!`
+          }
+        ],
+        scene: `underOneSky`
+      }
+    ];
+
+    // =========================================================================
+    // DATA: 6 CHARACTER SPOTLIGHTS ACROSS CANADA
+    // =========================================================================
+    const CHARACTERS = [
+      {
+        id: `leo`,
+        name: `Leo`,
+        age: 6,
+        city: `Toronto, Ontario`,
+        coords: [-79.3832, 43.6532],
+        greeting: `"Hi! Want to draw rockets?"`,
+        favorite: `Sketching planets & wearing mismatched socks`,
+        outsideSpark: `Sometimes feels quiet at first and draws in his notebook until he knows the room.`,
+        insideHeart: `Loves noticing who is sitting alone and leaving friendly notes in cubbies.`,
+        couplet: `"Leo's pockets hold crayons and dreams, / Building new bridges with kindness in seams."`,
+        shirtColor: `var(--primary)`,
+        skinColor: `var(--skin-warm-1)`,
+        hairColor: `var(--hair-brown)`,
+        accessory: `socks`
+      },
+      {
+        id: `amara`,
+        name: `Amara`,
+        age: 6,
+        city: `Halifax, Nova Scotia`,
+        coords: [-63.5752, 44.6488],
+        greeting: `"Ahoy! Look at my ocean-blue ears!"`,
+        favorite: `Exploring Atlantic tide pools & seashell counting`,
+        outsideSpark: `Wears bright sky-blue hearing aids and teaches her friends playful hand signs.`,
+        insideHeart: `Loves music vibrations, salty ocean air, and welcoming new teammates at recess.`,
+        couplet: `"Amara smiles wide as the ocean tide rolls, / Teaching her classmates that listening has soul."`,
+        shirtColor: `var(--tertiary)`,
+        skinColor: `var(--skin-warm-3)`,
+        hairColor: `var(--hair-dark)`,
+        accessory: `hearingAids`
+      },
+      {
+        id: `kenji`,
+        name: `Kenji`,
+        age: 6,
+        city: `Vancouver, British Columbia`,
+        coords: [-123.1207, 49.2827],
+        greeting: `"Konnichiwa! Look how tall this tower is!"`,
+        favorite: `Building wooden block bridges & steamed buns`,
+        outsideSpark: `Packs warm bamboo steamers for lunch and practices calligraphy with his grandpa.`,
+        insideHeart: `Gets frustrated when towers fall—and knows how good a patient friend feels.`,
+        couplet: `"Kenji builds arches that reach for the sky, / Sharing warm snacks when a friend wanders by."`,
+        shirtColor: `var(--secondary)`,
+        skinColor: `var(--skin-warm-4)`,
+        hairColor: `var(--hair-dark)`,
+        accessory: `blocks`
+      },
+      {
+        id: `mayalise`,
+        name: `Maya-Lise`,
+        age: 6,
+        city: `Montréal, Québec`,
+        coords: [-73.5673, 45.5017],
+        greeting: `"Bonjour! Ready to twirl in the snow?"`,
+        favorite: `Bilingual storybooks & joyful ribbon dancing`,
+        outsideSpark: `Switches effortlessly between French and English and dances during Sharing Gifts time.`,
+        insideHeart: `Feels nervous butterflies before stepping on stage until classmates clap.`,
+        couplet: `"Maya-Lise spins with a ribbon so bright, / Turning stage jitters to pure golden light."`,
+        shirtColor: `var(--data-4)`,
+        skinColor: `var(--skin-warm-2)`,
+        hairColor: `var(--hair-auburn)`,
+        accessory: `ribbon`
+      },
+      {
+        id: `tarek`,
+        name: `Tarek`,
+        age: 6,
+        city: `Calgary, Alberta`,
+        coords: [-114.0719, 51.0447],
+        greeting: `"Marhaba! Have you seen the foothills tonight?"`,
+        favorite: `Stargazing with his cousins & warm cardamom flatbread`,
+        outsideSpark: `Moved to Alberta with a big extended family of aunts, uncles, and playful cousins.`,
+        insideHeart: `Missed his old street at first, then learned new friends feel like sugar in warm milk.`,
+        couplet: `"Tarek counts constellations out west in the night, / Knowing one sky holds his old home in sight."`,
+        shirtColor: `var(--primary)`,
+        skinColor: `var(--skin-warm-5)`,
+        hairColor: `var(--hair-dark)`,
+        accessory: `star`
+      },
+      {
+        id: `nuka`,
+        name: `Nuka`,
+        age: 6,
+        city: `Iqaluit, Nunavut`,
+        coords: [-68.5170, 63.7467],
+        greeting: `"Ai! Look at the northern lights dance!"`,
+        favorite: `Sledding down snowy hills & carving soapstone birds`,
+        outsideSpark: `Plays outside under shimmering green auroras and wears hand-stitched warm mittens.`,
+        insideHeart: `Loves cozy bedtime stories, giggling under blankets, and cheering for friends far away.`,
+        couplet: `"Nuka waves up where the auroras glow, / Sending warm wishes across miles of snow."`,
+        shirtColor: `var(--secondary)`,
+        skinColor: `var(--skin-warm-1)`,
+        hairColor: `var(--hair-dark)`,
+        accessory: `hood`
+      }
+    ];
+
+    // =========================================================================
+    // DATA: EMPATHY THEMES & CLASSROOM PROMPTS
+    // =========================================================================
+    const THEMES = [
+      {
+        title: `First-Day Butterflies & Quiet Belonging`,
+        inspiredBy: `Inspired by themes in The Invisible Boy & A Not So Perfect Start`,
+        outside: `One child speaks loudly in circle time while another draws quietly in the corner or worries about making mistakes.`,
+        inside: `Every child craves belonging—and one tiny invitation ("Come sit by us!") transforms the whole week.`,
+        prompt: `"Think of a time you felt shy or new. What small thing did someone do—or could you do—to help a friend feel included?"`
+      },
+      {
+        title: `Quiet Comfort Before Fixing`,
+        inspiredBy: `Inspired by themes in The Rabbit Listened & I'm Sorry You Got Mad`,
+        outside: `Friends react to upset feelings in many ways: shouting, hiding, rushing to solve things, or dropping a crumpled note.`,
+        inside: `When feelings run big, everyone needs patience, calm listening, and space to tell their story when ready.`,
+        prompt: `"When a friend's tower falls or their feelings are hurt, why does listening calmly sometimes help more than giving fast advice?"`
+      },
+      {
+        title: `Curiosity & Respect for Every Culture`,
+        inspiredBy: `Inspired by Same, Same But Different, Namaste Is a Greeting & The Sandwich Swap`,
+        outside: `Lunchboxes, clothes, languages, and greetings look and sound wonderfully different across neighborhoods and provinces.`,
+        inside: `Traditions carry family love. Replacing "weird" or "yuck" with respectful curiosity builds lifelong friendships.`,
+        prompt: `"What is a special meal, greeting, or celebration your family enjoys? How can we ask curious, kind questions about a friend's tradition?"`
+      },
+      {
+        title: `Room Under One Big Umbrella`,
+        inspiredBy: `Inspired by The Big Umbrella, We're All Wonders & Just Ask`,
+        outside: `Kids wear glasses, hearing aids, patkas, braces, or move through the world in unique ways.`,
+        inside: `Each of us wants to be appreciated for who we truly are—not judged by how we look or what tools we use.`,
+        prompt: `"If our classroom or playground were a giant umbrella, how do we make sure there is always room for everyone underneath?"`
+      }
+    ];
+
+    // =========================================================================
+    // DATA: AGE BAND READ-ALONG TIPS & PLEDGE ITEMS
+    // =========================================================================
+    const AGE_GUIDES = {
+      '4-5': {
+        title: `Cozy Lap & Carpet Read-Along (Ages 4–5)`,
+        summary: `Keep the rhythm bouncy! Pause right before the last word of each couplet so young listeners can shout out the rhyming word and chime in on the refrain.`,
+        prompts: [
+          `Point & Spot: "Can you find Leo's mismatched socks or Amara's sky-blue hearing aids on this page?"`,
+          `Chant Together: Tap your knees twice on every line of the refrain so toddlers and Pre-K readers feel the beat.`,
+          `Name That Feeling: "Look at Maya-Lise's face when the blocks fall—how does her tummy feel right now?"`
+        ]
+      },
+      '6-8': {
+        title: `Deep Empathy & Connection Guide (Ages 6–8)`,
+        summary: `Compare the "Outside Details" and "Same Inside Heart" on each spread, then connect Leo's coast-to-coast friends to real experiences in your own classroom or neighborhood.`,
+        prompts: [
+          `Compare & Contrast: "How are Kenji's afternoon in Vancouver and Nuka's in Iqaluit different—and what feels identical inside?"`,
+          `Kindness Ripple: "When Leo sits quietly beside Maya-Lise instead of fixing her blocks, what changes between them?"`,
+          `Respectful Curiosity: Practice turning an automatic reaction ("That looks different") into a kind question ("Can you tell me about that?").`
+        ]
+      }
+    };
+
+    const PLEDGE_ITEMS = [
+      `Chant the "Same Inside" refrain out loud together`,
+      `Visit all 6 friends across the Canada Friendship Map`,
+      `Toggle "Outside Details" vs. "Same Inside Heart" on a spread`,
+      `Highlight a rhyming pair and say both rhyming words aloud`,
+      `Share one kind thing we can do for a friend this week`
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let currentSpreadIndex = 0;
+    let currentLens = 'outside';
+    let showRhymes = false;
+    let soundEnabled = true;
+    let readAlongTimer = null;
+    let readAlongLineIdx = -1;
+    let currentCharIndex = 0;
+    let metCharacters = new Set(['leo']);
+    let currentThemeIndex = 0;
+    let currentAgeBand = '4-5';
+    let pledgeState = [false, false, false, false, false];
+    let audioCtx = null;
+
+    // =========================================================================
+    // SYNTHESIZED WARM CHIME AUDIO (Web Audio API - Zero External Files)
+    // =========================================================================
+    function playChime(freq, duration) {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.09, audioCtx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration + 0.02);
+      } catch (e) {
+        // Audio gracefully ignored if blocked
+      }
+    }
+
+    // =========================================================================
+    // BESPOKE SVG SCENE ILLUSTRATIONS FOR EACH SPREAD
+    // =========================================================================
+    function buildSpreadSvg(sceneName) {
+      if (sceneName === 'leoMorning') {
+        return `<svg viewBox="0 0 400 300" role="img" aria-label="Leo getting ready with mismatched socks and a rocket sketchbook">
+          <rect width="400" height="300" fill="var(--sky-soft)"/>
+          <rect x="0" y="215" width="400" height="85" fill="var(--pink-soft)"/>
+          <!-- Bedroom Window -->
+          <rect x="260" y="34" width="96" height="96" rx="16" fill="var(--surface-container-low)" stroke="var(--secondary)" stroke-width="4"/>
+          <circle cx="308" cy="70" r="20" fill="var(--data-4)"/>
+          <line x1="260" y1="82" x2="356" y2="82" stroke="var(--secondary)" stroke-width="3"/>
+          <!-- Leo Character -->
+          <circle cx="145" cy="110" r="34" fill="var(--skin-warm-1)"/>
+          <path d="M110 105 C110 68 180 68 180 105" fill="var(--hair-brown)"/>
+          <circle cx="134" cy="110" r="3.5" fill="var(--on-surface)"/>
+          <circle cx="156" cy="110" r="3.5" fill="var(--on-surface)"/>
+          <path d="M136 123 Q145 131 154 123" fill="none" stroke="var(--on-surface)" stroke-width="3" stroke-linecap="round"/>
+          <!-- Sweater & Mismatched Socks -->
+          <rect x="115" y="144" width="60" height="58" rx="18" fill="var(--primary)"/>
+          <rect x="122" y="202" width="16" height="44" rx="8" fill="var(--positive)"/>
+          <rect x="152" y="202" width="16" height="44" rx="8" fill="var(--tertiary)"/>
+          <circle cx="160" cy="218" r="3.5" fill="var(--surface-container-low)"/>
+          <circle cx="160" cy="232" r="3.5" fill="var(--surface-container-low)"/>
+          <!-- Sketchbook -->
+          <rect x="195" y="156" width="64" height="52" rx="10" fill="var(--surface-container-low)" stroke="var(--secondary)" stroke-width="3"/>
+          <path d="M227 166 L236 184 L218 184 Z" fill="var(--primary)"/>
+          <circle cx="227" cy="192" r="6" fill="var(--tertiary)"/>
+        </svg>`;
+      }
+      if (sceneName === 'coastToCoast') {
+        return `<svg viewBox="0 0 400 300" role="img" aria-label="Split scene of Amara by Halifax waves and Nuka beneath northern lights">
+          <!-- Left: Halifax Harbor -->
+          <rect x="0" y="0" width="200" height="300" fill="var(--sky-soft)"/>
+          <path d="M0 210 Q50 192 100 210 T200 210 L200 300 L0 300 Z" fill="var(--tertiary)"/>
+          <circle cx="100" cy="135" r="30" fill="var(--skin-warm-3)"/>
+          <circle cx="72" cy="118" r="10" fill="var(--hair-dark)"/>
+          <circle cx="128" cy="118" r="10" fill="var(--hair-dark)"/>
+          <circle cx="70" cy="137" r="5" fill="var(--primary)"/>
+          <circle cx="130" cy="137" r="5" fill="var(--primary)"/>
+          <circle cx="91" cy="133" r="3" fill="var(--on-surface)"/>
+          <circle cx="109" cy="133" r="3" fill="var(--on-surface)"/>
+          <path d="M92 146 Q100 153 108 146" fill="none" stroke="var(--on-surface)" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- Right: Iqaluit Aurora -->
+          <rect x="200" y="0" width="200" height="300" fill="var(--grape-soft)"/>
+          <path d="M210 55 Q270 25 320 60 T390 45" fill="none" stroke="var(--positive)" stroke-width="14" stroke-linecap="round"/>
+          <path d="M200 220 Q290 195 400 220 L400 300 L200 300 Z" fill="var(--surface-container-low)"/>
+          <circle cx="300" cy="145" r="36" fill="var(--secondary)"/>
+          <circle cx="300" cy="145" r="24" fill="var(--skin-warm-1)"/>
+          <circle cx="292" cy="142" r="3" fill="var(--on-surface)"/>
+          <circle cx="308" cy="142" r="3" fill="var(--on-surface)"/>
+          <path d="M293 153 Q300 159 307 153" fill="none" stroke="var(--on-surface)" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- Center Divider Pill -->
+          <rect x="196" y="18" width="8" height="264" rx="4" fill="var(--surface-container-low)"/>
+        </svg>`;
+      }
+      if (sceneName === 'lunchboxWonders') {
+        return `<svg viewBox="0 0 400 300" role="img" aria-label="Kenji, Tarek, and Leo sharing lunchboxes at a bright cafeteria table">
+          <rect width="400" height="300" fill="var(--tangerine-soft)"/>
+          <rect x="30" y="185" width="340" height="90" rx="22" fill="var(--surface-container-low)"/>
+          <!-- Kenji -->
+          <circle cx="105" cy="112" r="28" fill="var(--skin-warm-4)"/>
+          <path d="M76 108 C76 74 134 74 134 108 Z" fill="var(--hair-dark)"/>
+          <circle cx="96" cy="112" r="3" fill="var(--on-surface)"/>
+          <circle cx="114" cy="112" r="3" fill="var(--on-surface)"/>
+          <path d="M98 124 Q105 130 112 124" fill="none" stroke="var(--on-surface)" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="80" y="142" width="50" height="43" rx="14" fill="var(--secondary)"/>
+          <!-- Tarek -->
+          <circle cx="295" cy="112" r="28" fill="var(--skin-warm-5)"/>
+          <path d="M266 108 C266 74 324 74 324 108 Z" fill="var(--hair-dark)"/>
+          <circle cx="286" cy="112" r="3" fill="var(--on-surface)"/>
+          <circle cx="304" cy="112" r="3" fill="var(--on-surface)"/>
+          <path d="M288 124 Q295 130 302 124" fill="none" stroke="var(--on-surface)" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="270" y="142" width="50" height="43" rx="14" fill="var(--primary)"/>
+          <!-- Leo Center -->
+          <circle cx="200" cy="100" r="28" fill="var(--skin-warm-1)"/>
+          <path d="M171 96 C171 62 229 62 229 96 Z" fill="var(--hair-brown)"/>
+          <circle cx="191" cy="100" r="3" fill="var(--on-surface)"/>
+          <circle cx="209" cy="100" r="3" fill="var(--on-surface)"/>
+          <path d="M193 112 Q200 118 207 112" fill="none" stroke="var(--on-surface)" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="175" y="130" width="50" height="55" rx="14" fill="var(--tertiary)"/>
+          <!-- Lunchboxes & Dumplings / Flatbread -->
+          <rect x="76" y="200" width="66" height="44" rx="10" fill="var(--grape-soft)"/>
+          <circle cx="98" cy="222" r="10" fill="var(--surface-container-low)"/>
+          <circle cx="120" cy="222" r="10" fill="var(--surface-container-low)"/>
+          <rect x="256" y="200" width="66" height="44" rx="10" fill="var(--pink-soft)"/>
+          <ellipse cx="289" cy="222" rx="22" ry="12" fill="var(--data-4)"/>
+        </svg>`;
+      }
+      if (sceneName === 'bigFeelings') {
+        return `<svg viewBox="0 0 400 300" role="img" aria-label="Leo sitting quietly beside Maya-Lise near tumbled wooden blocks">
+          <rect width="400" height="300" fill="var(--grape-soft)"/>
+          <rect x="0" y="220" width="400" height="80" fill="var(--pink-soft)"/>
+          <!-- Tumbled Blocks -->
+          <rect x="255" y="208" width="32" height="32" rx="6" transform="rotate(-14 271 224)" fill="var(--tertiary)"/>
+          <rect x="296" y="216" width="32" height="32" rx="6" transform="rotate(18 312 232)" fill="var(--data-4)"/>
+          <rect x="275" y="176" width="30" height="30" rx="6" transform="rotate(8 290 191)" fill="var(--primary-container)"/>
+          <!-- Maya-Lise -->
+          <circle cx="145" cy="135" r="30" fill="var(--skin-warm-2)"/>
+          <path d="M112 138 C110 92 180 92 178 138" fill="var(--hair-auburn)"/>
+          <circle cx="136" cy="135" r="3" fill="var(--on-surface)"/>
+          <circle cx="154" cy="135" r="3" fill="var(--on-surface)"/>
+          <path d="M138 150 Q145 144 152 150" fill="none" stroke="var(--on-surface)" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="118" y="168" width="54" height="60" rx="16" fill="var(--data-4)"/>
+          <!-- Leo Sitting Close -->
+          <circle cx="215" cy="138" r="29" fill="var(--skin-warm-1)"/>
+          <path d="M185 134 C185 98 245 98 245 134" fill="var(--hair-brown)"/>
+          <circle cx="206" cy="138" r="3" fill="var(--on-surface)"/>
+          <circle cx="224" cy="138" r="3" fill="var(--on-surface)"/>
+          <path d="M207 150 Q215 156 223 150" fill="none" stroke="var(--on-surface)" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="188" y="170" width="54" height="58" rx="16" fill="var(--primary)"/>
+          <!-- Gentle Heart Bubble -->
+          <circle cx="180" cy="72" r="24" fill="var(--surface-container-low)"/>
+          <path d="M180 83 C180 83 166 74 166 66 C166 61 170 58 174 58 C177 58 179 60 180 62 C181 60 183 58 186 58 C190 58 194 61 194 66 C194 74 180 83 180 83 Z" fill="var(--primary)"/>
+        </svg>`;
+      }
+      if (sceneName === 'rainyRecess') {
+        return `<svg viewBox="0 0 400 300" role="img" aria-label="Friends gathered happily beneath a giant pink umbrella in gentle rain">
+          <rect width="400" height="300" fill="var(--sky-soft)"/>
+          <!-- Raindrops -->
+          <rect x="48" y="34" width="6" height="18" rx="3" fill="var(--tertiary)"/>
+          <rect x="342" y="48" width="6" height="18" rx="3" fill="var(--tertiary)"/>
+          <rect x="76" y="88" width="6" height="18" rx="3" fill="var(--tertiary)"/>
+          <rect x="320" y="96" width="6" height="18" rx="3" fill="var(--tertiary)"/>
+          <!-- Puddle -->
+          <ellipse cx="200" cy="264" rx="140" ry="18" fill="var(--tertiary)"/>
+          <!-- Big Umbrella -->
+          <path d="M72 136 C72 52 328 52 328 136 Z" fill="var(--primary)"/>
+          <line x1="200" y1="136" x2="200" y2="232" stroke="var(--on-surface)" stroke-width="5" stroke-linecap="round"/>
+          <!-- Three Friends Beneath Umbrella -->
+          <circle cx="135" cy="170" r="24" fill="var(--skin-warm-3)"/>
+          <circle cx="200" cy="164" r="24" fill="var(--skin-warm-1)"/>
+          <circle cx="265" cy="170" r="24" fill="var(--skin-warm-4)"/>
+          <rect x="114" y="196" width="42" height="48" rx="12" fill="var(--secondary)"/>
+          <rect x="179" y="190" width="42" height="54" rx="12" fill="var(--primary-container)"/>
+          <rect x="244" y="196" width="42" height="48" rx="12" fill="var(--data-4)"/>
+          <!-- Colorful Boots -->
+          <rect x="118" y="242" width="16" height="18" rx="6" fill="var(--data-4)"/>
+          <rect x="184" y="242" width="16" height="18" rx="6" fill="var(--positive)"/>
+          <rect x="252" y="242" width="16" height="18" rx="6" fill="var(--primary)"/>
+        </svg>`;
+      }
+      // underOneSky
+      return `<svg viewBox="0 0 400 300" role="img" aria-label="Six friends waving under one starry Canadian sky and bright glowing moon">
+        <rect width="400" height="300" fill="var(--grape-soft)"/>
+        <circle cx="200" cy="84" r="44" fill="var(--primary-container)"/>
+        <circle cx="72" cy="56" r="6" fill="var(--surface-container-low)"/>
+        <circle cx="122" cy="40" r="5" fill="var(--surface-container-low)"/>
+        <circle cx="290" cy="46" r="6" fill="var(--surface-container-low)"/>
+        <circle cx="342" cy="76" r="5" fill="var(--surface-container-low)"/>
+        <path d="M0 220 Q200 185 400 220 L400 300 L0 300 Z" fill="var(--pink-soft)"/>
+        <!-- Six Silhouetted Heads -->
+        <circle cx="65" cy="196" r="22" fill="var(--skin-warm-4)"/>
+        <circle cx="119" cy="190" r="22" fill="var(--skin-warm-5)"/>
+        <circle cx="173" cy="186" r="22" fill="var(--skin-warm-1)"/>
+        <circle cx="227" cy="186" r="22" fill="var(--skin-warm-2)"/>
+        <circle cx="281" cy="190" r="22" fill="var(--skin-warm-3)"/>
+        <circle cx="335" cy="196" r="22" fill="var(--skin-warm-1)"/>
+        <rect x="47" y="220" width="36" height="44" rx="12" fill="var(--secondary)"/>
+        <rect x="101" y="214" width="36" height="50" rx="12" fill="var(--primary)"/>
+        <rect x="155" y="210" width="36" height="54" rx="12" fill="var(--tertiary)"/>
+        <rect x="209" y="210" width="36" height="54" rx="12" fill="var(--data-4)"/>
+        <rect x="263" y="214" width="36" height="50" rx="12" fill="var(--positive)"/>
+        <rect x="317" y="220" width="36" height="44" rx="12" fill="var(--primary)"/>
+      </svg>`;
+    }
+
+    function buildAvatarSvg(charObj) {
+      let extra = ``;
+      if (charObj.accessory === 'hearingAids') {
+        extra = `<circle cx="22" cy="54" r="7" fill="var(--tertiary)"/><circle cx="86" cy="54" r="7" fill="var(--tertiary)"/>`;
+      } else if (charObj.accessory === 'hood') {
+        extra = `<circle cx="54" cy="54" r="40" fill="var(--secondary)"/>`;
+      }
+      return `<svg viewBox="0 0 108 108" width="108" height="108" role="img" aria-label="Portrait of ${charObj.name}">
+        <rect width="108" height="108" fill="var(--pink-soft)"/>
+        ${extra}
+        <path d="M24 52 C24 14 84 14 84 52 Z" fill="${charObj.hairColor}"/>
+        <circle cx="54" cy="54" r="28" fill="${charObj.skinColor}"/>
+        <circle cx="44" cy="52" r="3.5" fill="var(--on-surface)"/>
+        <circle cx="64" cy="52" r="3.5" fill="var(--on-surface)"/>
+        <path d="M44 65 Q54 74 64 65" fill="none" stroke="var(--on-surface)" stroke-width="3" stroke-linecap="round"/>
+        <rect x="28" y="82" width="52" height="28" rx="14" fill="${charObj.shirtColor}"/>
+      </svg>`;
+    }
+
+    // =========================================================================
+    // STORY SPREAD RENDERING & READ-ALONG INTERACTIONS
+    // =========================================================================
+    function renderSpread() {
+      const s = SPREADS[currentSpreadIndex];
+      const pagesBadge = document.getElementById('spread-pages-badge');
+      const cityTag = document.getElementById('spread-city-tag');
+      const svgStage = document.getElementById('spread-svg-stage');
+      const artCap = document.getElementById('spread-art-caption');
+      const stanzaEl = document.getElementById('rhyme-stanza');
+      const refrainEl = document.getElementById('refrain-text');
+      const progLabel = document.getElementById('spread-progress-label');
+      const progBar = document.getElementById('spread-progressbar');
+      const progFill = document.getElementById('spread-progress-fill');
+      const prevBtn = document.getElementById('btn-prev-spread');
+      const nextBtn = document.getElementById('btn-next-spread');
+
+      if (pagesBadge) pagesBadge.textContent = s.pages;
+      if (cityTag) cityTag.textContent = s.city;
+      if (svgStage) svgStage.innerHTML = buildSpreadSvg(s.scene);
+      if (artCap) artCap.textContent = s.caption;
+      if (refrainEl) refrainEl.textContent = s.refrain;
+
+      if (stanzaEl) {
+        stanzaEl.className = showRhymes ? 'rhyme-stanza show-rhymes' : 'rhyme-stanza';
+        stanzaEl.innerHTML = s.lines.map((line, idx) => {
+          const inner = line.parts.map(p =>
+            p.cls ? `<span class="rhyme-word ${p.cls}">${p.text}</span>` : p.text
+          ).join('');
+          const activeCls = idx === readAlongLineIdx ? ' is-reading' : '';
+          return `<div class="rhyme-line${activeCls}" role="button" tabindex="0" onclick="highlightLine(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();highlightLine(${idx});}">${inner}</div>`;
+        }).join('');
+      }
+
+      if (progLabel) progLabel.textContent = `Book Journey: Page ${s.pageNum} of 30`;
+      if (progBar) progBar.setAttribute('aria-valuenow', String(s.pageNum));
+      if (progFill) progFill.style.width = `${Math.round((s.pageNum / 30) * 100)}%`;
+
+      if (prevBtn) prevBtn.disabled = currentSpreadIndex === 0;
+      if (nextBtn) nextBtn.disabled = currentSpreadIndex === SPREADS.length - 1;
+
+      const tabButtons = document.querySelectorAll('#spread-tabs .chip');
+      tabButtons.forEach((btn, idx) => {
+        const active = idx === currentSpreadIndex;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      renderPerspectiveLens();
+    }
+
+    function selectSpread(idx) {
+      stopReadAlong();
+      currentSpreadIndex = idx;
+      readAlongLineIdx = -1;
+      playChime(523.25 + idx * 40, 0.24);
+      renderSpread();
+    }
+
+    function stepSpread(delta) {
+      const next = Math.max(0, Math.min(SPREADS.length - 1, currentSpreadIndex + delta));
+      if (next !== currentSpreadIndex) selectSpread(next);
+    }
+
+    function highlightLine(idx) {
+      readAlongLineIdx = idx;
+      const notes = [523.25, 587.33, 659.25, 783.99];
+      playChime(notes[idx % notes.length], 0.25);
+      renderSpread();
+    }
+
+    function toggleReadAlong() {
+      if (readAlongTimer) {
+        stopReadAlong();
+        return;
+      }
+      const btn = document.getElementById('btn-read-along');
+      if (btn) {
+        btn.innerHTML = `<i data-lucide="pause" aria-hidden="true"></i><span>Pause Read-Along</span>`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+      readAlongLineIdx = 0;
+      highlightLine(0);
+
+      readAlongTimer = setInterval(() => {
+        readAlongLineIdx += 1;
+        if (readAlongLineIdx < SPREADS[currentSpreadIndex].lines.length) {
+          highlightLine(readAlongLineIdx);
+        } else if (readAlongLineIdx === SPREADS[currentSpreadIndex].lines.length) {
+          chantRefrain();
+        } else {
+          stopReadAlong();
+        }
+      }, 1700);
+    }
+
+    function stopReadAlong() {
+      if (readAlongTimer) {
+        clearInterval(readAlongTimer);
+        readAlongTimer = null;
+      }
+      readAlongLineIdx = -1;
+      const btn = document.getElementById('btn-read-along');
+      if (btn) {
+        btn.innerHTML = `<i data-lucide="play" aria-hidden="true"></i><span>Play Read-Along</span>`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+      renderSpread();
+    }
+
+    function chantRefrain() {
+      const box = document.getElementById('refrain-box');
+      if (!box) return;
+      box.classList.add('is-chanting');
+      playChime(659.25, 0.18);
+      setTimeout(() => playChime(783.99, 0.22), 180);
+      setTimeout(() => playChime(1046.5, 0.3), 360);
+      setTimeout(() => box.classList.remove('is-chanting'), 950);
+    }
+
+    function toggleRhymePairs() {
+      showRhymes = !showRhymes;
+      const btn = document.getElementById('btn-rhyme-toggle');
+      if (btn) {
+        btn.classList.toggle('is-active', showRhymes);
+        btn.setAttribute('aria-pressed', showRhymes ? 'true' : 'false');
+      }
+      playChime(showRhymes ? 698.46 : 440, 0.2);
+      renderSpread();
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('btn-sound-toggle');
+      if (btn) {
+        btn.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+        btn.innerHTML = soundEnabled
+          ? `<i data-lucide="volume-2" aria-hidden="true"></i><span>Chimes: On</span>`
+          : `<i data-lucide="volume-x" aria-hidden="true"></i><span>Chimes: Off</span>`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+      if (soundEnabled) playChime(587.33, 0.22);
+    }
+
+    function setPerspectiveLens(lens) {
+      currentLens = lens;
+      playChime(lens === 'outside' ? 493.88 : 659.25, 0.2);
+      renderPerspectiveLens();
+    }
+
+    function renderPerspectiveLens() {
+      const s = SPREADS[currentSpreadIndex];
+      const outBtn = document.getElementById('lens-outside-btn');
+      const inBtn = document.getElementById('lens-inside-btn');
+      const copyEl = document.getElementById('perspective-copy');
+      if (outBtn) outBtn.setAttribute('aria-pressed', currentLens === 'outside' ? 'true' : 'false');
+      if (inBtn) inBtn.setAttribute('aria-pressed', currentLens === 'inside' ? 'true' : 'false');
+      if (copyEl) copyEl.textContent = currentLens === 'outside' ? s.outside : s.inside;
+    }
+
+    // =========================================================================
+    // CHARACTER SPOTLIGHTS & VECTOR MAP OF CANADA
+    // =========================================================================
+    function renderRoster() {
+      const rosterEl = document.getElementById('friend-roster');
+      if (!rosterEl) return;
+      rosterEl.innerHTML = CHARACTERS.map((c, idx) => {
+        const active = idx === currentCharIndex;
+        return `<button type="button" class="chip ${active ? 'is-active' : ''}" onclick="selectCharacter(${idx})" aria-pressed="${active}">
+          <span>${c.name} · ${c.city.split(',')[0]}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function renderCharacterSpotlight() {
+      const c = CHARACTERS[currentCharIndex];
+      const card = document.getElementById('character-spotlight');
+      const badge = document.getElementById('friends-met-badge');
+      if (badge) badge.textContent = `${metCharacters.size} of ${CHARACTERS.length} Friends Met`;
+      if (!card) return;
+
+      card.innerHTML = `
+        <div class="char-header">
+          <div class="char-avatar-wrap">${buildAvatarSvg(c)}</div>
+          <div>
+            <span class="badge-pill">${c.city}</span>
+            <h3 class="card-title" style="margin-top: var(--space-xs); font-size:1.6rem;">${c.name}, Age ${c.age}</h3>
+            <p class="prose-body" style="margin:0; font-weight:700; color:var(--primary);">${c.greeting}</p>
+          </div>
+        </div>
+
+        <div class="char-trait-box" style="background: var(--sky-soft);">
+          <span class="label-text">Favorite Everyday Joy</span>
+          <p>${c.favorite}</p>
+        </div>
+
+        <div class="char-detail-grid">
+          <div class="char-trait-box">
+            <span class="label-text">Outside Spark</span>
+            <p>${c.outsideSpark}</p>
+          </div>
+          <div class="char-trait-box" style="background: var(--pink-soft);">
+            <span class="label-text">Same-Inside Heart</span>
+            <p>${c.insideHeart}</p>
+          </div>
+        </div>
+
+        <p class="char-couplet">${c.couplet.replace(/\n/g, '<br>')}</p>
+      `;
+    }
+
+    function selectCharacter(idx) {
+      currentCharIndex = idx;
+      metCharacters.add(CHARACTERS[idx].id);
+      playChime(523.25 + idx * 55, 0.25);
+      renderRoster();
+      renderCharacterSpotlight();
+      updateCanadaPins();
+    }
+
+    let canadaProjection = null;
+    let canadaSvg = null;
+
+    function initCanadaMap() {
+      const container = document.getElementById('canada-map');
+      if (!container || typeof d3 === 'undefined') return;
+      const w = container.clientWidth || 560;
+      const h = 420;
+
+      canadaSvg = d3.select('#canada-map')
+        .append('svg')
+        .attr('viewBox', `0 0 ${w} ${h}`)
+        .attr('preserveAspectRatio', 'xMidYMid meet');
+
+      canadaProjection = d3.geoConicConformal()
+        .parallels([49, 77])
+        .rotate([95, 0])
+        .center([0, 60])
+        .scale(w * 0.92)
+        .translate([w / 2, h / 2 + 28]);
+
+      const pathGen = d3.geoPath(canadaProjection);
+
+      // Graticule backdrop
+      canadaSvg.append('path')
+        .datum(d3.geoGraticule10())
+        .attr('d', pathGen)
+        .attr('fill', 'none')
+        .attr('stroke', 'var(--outline-variant)')
+        .attr('stroke-width', 0.8)
+        .attr('stroke-dasharray', '3 3');
+
+      const mapLayer = canadaSvg.append('g').attr('class', 'land-layer');
+      const arcLayer = canadaSvg.append('g').attr('class', 'arc-layer');
+      const pinLayer = canadaSvg.append('g').attr('class', 'pin-layer');
+
+      // Fallback stylized Canada polygon so offline environments never show empty ocean
+      function drawFallbackCanada() {
+        const fallbackCoords = [
+          [-141, 69], [-126, 70], [-108, 72], [-86, 73], [-68, 66],
+          [-56, 52], [-60, 46], [-64, 44], [-67, 45], [-74, 45],
+          [-79, 43], [-83, 42], [-95, 49], [-114, 49], [-123, 49],
+          [-130, 54], [-139, 60], [-141, 69]
+        ];
+        const fallbackGeo = {
+          type: 'Feature',
+          properties: { name: 'Canada' },
+          geometry: { type: 'Polygon', coordinates: [fallbackCoords] }
+        };
+        mapLayer.selectAll('path').data([fallbackGeo]).join('path')
+          .attr('d', pathGen)
+          .attr('fill', 'var(--land-highlight)')
+          .attr('stroke', 'var(--secondary)')
+          .attr('stroke-width', 1.8);
+      }
+
+      if (typeof topojson !== 'undefined') {
+        fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')
+          .then(r => r.json())
+          .then(topo => {
+            const countries = topojson.feature(topo, topo.objects.countries);
+            const northAmerica = countries.features.filter(f =>
+              ['Canada', 'United States of America', 'Greenland'].includes(f.properties.name)
+            );
+            mapLayer.selectAll('path')
+              .data(northAmerica)
+              .join('path')
+              .attr('d', pathGen)
+              .attr('fill', d => d.properties.name === 'Canada' ? 'var(--land-highlight)' : 'var(--land-tint)')
+              .attr('stroke', d => d.properties.name === 'Canada' ? 'var(--primary)' : 'var(--outline-variant)')
+              .attr('stroke-width', d => d.properties.name === 'Canada' ? 1.6 : 0.9);
+            drawCanadaRoutesAndPins(arcLayer, pinLayer);
+          })
+          .catch(() => {
+            drawFallbackCanada();
+            drawCanadaRoutesAndPins(arcLayer, pinLayer);
+          });
+      } else {
+        drawFallbackCanada();
+        drawCanadaRoutesAndPins(arcLayer, pinLayer);
+      }
+    }
+
+    function drawCanadaRoutesAndPins(arcLayer, pinLayer) {
+      if (!canadaProjection) return;
+      const leoCoords = canadaProjection(CHARACTERS[0].coords);
+
+      // Curved friendship arcs from Leo (Toronto) to each friend
+      arcLayer.selectAll('path')
+        .data(CHARACTERS.slice(1))
+        .join('path')
+        .attr('d', d => {
+          const pt = canadaProjection(d.coords);
+          if (!pt || !leoCoords) return '';
+          const mx = (leoCoords[0] + pt[0]) / 2;
+          const my = (leoCoords[1] + pt[1]) / 2 - 28;
+          return `M${leoCoords[0]},${leoCoords[1]} Q${mx},${my} ${pt[0]},${pt[1]}`;
+        })
+        .attr('fill', 'none')
+        .attr('stroke', 'var(--secondary)')
+        .attr('stroke-width', 2)
+        .attr('stroke-dasharray', '5 5');
+
+      const groups = pinLayer.selectAll('g.pin-node')
+        .data(CHARACTERS)
+        .join('g')
+        .attr('class', 'pin-node')
+        .attr('transform', d => {
+          const pt = canadaProjection(d.coords);
+          return pt ? `translate(${pt[0]},${pt[1]})` : 'translate(0,0)';
+        })
+        .attr('tabindex', '0')
+        .attr('role', 'button')
+        .attr('aria-label', d => `${d.name} in ${d.city}`)
+        .style('cursor', 'pointer')
+        .on('click', (event, d) => {
+          const idx = CHARACTERS.findIndex(item => item.id === d.id);
+          if (idx >= 0) selectCharacter(idx);
+        })
+        .on('keydown', (event, d) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            const idx = CHARACTERS.findIndex(item => item.id === d.id);
+            if (idx >= 0) selectCharacter(idx);
+          }
+        });
+
+      groups.append('circle')
+        .attr('class', 'pin-halo')
+        .attr('r', 16)
+        .attr('fill', 'var(--primary-container)')
+        .attr('opacity', 0.45);
+
+      groups.append('circle')
+        .attr('class', 'pin-dot')
+        .attr('r', 9)
+        .attr('fill', 'var(--primary)')
+        .attr('stroke', 'var(--surface-container-low)')
+        .attr('stroke-width', 2.5);
+
+      groups.append('text')
+        .attr('y', -16)
+        .attr('text-anchor', 'middle')
+        .attr('fill', 'var(--on-surface)')
+        .attr('font-size', '12')
+        .attr('font-weight', '800')
+        .text(d => d.name);
+
+      updateCanadaPins();
+    }
+
+    function updateCanadaPins() {
+      if (!canadaSvg) return;
+      const activeId = CHARACTERS[currentCharIndex].id;
+      canadaSvg.selectAll('g.pin-node').each(function(d) {
+        const g = d3.select(this);
+        const isActive = d.id === activeId;
+        g.select('.pin-halo')
+          .attr('r', isActive ? 22 : 14)
+          .attr('fill', isActive ? 'var(--primary-container)' : 'var(--sky-soft)');
+        g.select('.pin-dot')
+          .attr('r', isActive ? 11 : 8)
+          .attr('fill', isActive ? 'var(--primary)' : 'var(--secondary)');
+      });
+    }
+
+    // =========================================================================
+    // EMPATHY THEMES & READ-ALONG GUIDE
+    // =========================================================================
+    function selectTheme(idx) {
+      currentThemeIndex = idx;
+      const btns = document.querySelectorAll('#empathy-cards .empathy-btn-card');
+      btns.forEach((b, i) => b.setAttribute('aria-pressed', i === idx ? 'true' : 'false'));
+      playChime(587.33 + idx * 35, 0.2);
+      renderThemeDetail();
+    }
+
+    function renderThemeDetail() {
+      const t = THEMES[currentThemeIndex];
+      const panel = document.getElementById('empathy-detail-panel');
+      if (!panel) return;
+      panel.innerHTML = `
+        <div>
+          <span class="tag-grape">${t.inspiredBy}</span>
+          <h3 class="card-title" style="margin-top: var(--space-sm);">${t.title}</h3>
+        </div>
+        <div class="compare-split">
+          <div class="compare-pill-box compare-outside">
+            <span class="label-text">Outside Difference</span>
+            <p style="margin: var(--space-xs) 0 0 0; font-size:0.95rem;">${t.outside}</p>
+          </div>
+          <div class="compare-pill-box compare-inside">
+            <span class="label-text">Same Inside Feeling</span>
+            <p style="margin: var(--space-xs) 0 0 0; font-size:0.95rem;">${t.inside}</p>
+          </div>
+        </div>
+        <div class="char-trait-box">
+          <span class="label-text">Carpet &amp; Bedtime Conversation Prompt</span>
+          <p style="font-weight:700;">${t.prompt}</p>
+        </div>
+      `;
+    }
+
+    function setAgeBand(band) {
+      currentAgeBand = band;
+      const b45 = document.getElementById('age-45-btn');
+      const b68 = document.getElementById('age-68-btn');
+      if (b45) b45.setAttribute('aria-pressed', band === '4-5' ? 'true' : 'false');
+      if (b68) b68.setAttribute('aria-pressed', band === '6-8' ? 'true' : 'false');
+      playChime(band === '4-5' ? 523.25 : 659.25, 0.22);
+      renderAgeGuide();
+    }
+
+    function renderAgeGuide() {
+      const g = AGE_GUIDES[currentAgeBand];
+      const titleEl = document.getElementById('age-guide-title');
+      const sumEl = document.getElementById('age-guide-summary');
+      const listEl = document.getElementById('age-guide-prompts');
+      if (titleEl) titleEl.textContent = g.title;
+      if (sumEl) sumEl.textContent = g.summary;
+      if (listEl) {
+        listEl.innerHTML = g.prompts.map(p => `<li class="prompt-item">${p}</li>`).join('');
+      }
+    }
+
+    function togglePledge(idx) {
+      pledgeState[idx] = !pledgeState[idx];
+      playChime(pledgeState[idx] ? 783.99 : 440, 0.22);
+      renderPledgeList();
+    }
+
+    function renderPledgeList() {
+      const listEl = document.getElementById('pledge-list');
+      const badge = document.getElementById('pledge-count-badge');
+      const bar = document.getElementById('pledge-progressbar');
+      const fill = document.getElementById('pledge-progress-fill');
+      const banner = document.getElementById('pledge-celebration');
+      const done = pledgeState.filter(Boolean).length;
+
+      if (badge) badge.textContent = `${done} / ${PLEDGE_ITEMS.length} Completed`;
+      if (bar) bar.setAttribute('aria-valuenow', String(done));
+      if (fill) fill.style.width = `${(done / PLEDGE_ITEMS.length) * 100}%`;
+      if (banner) banner.classList.toggle('is-visible', done === PLEDGE_ITEMS.length);
+
+      if (listEl) {
+        listEl.innerHTML = PLEDGE_ITEMS.map((label, idx) => {
+          const checked = pledgeState[idx];
+          return `<button type="button" class="pledge-item" role="checkbox" aria-checked="${checked}" onclick="togglePledge(${idx})">
+            <span class="pledge-dot" aria-hidden="true">${checked ? `<i data-lucide="check" style="width:16px;height:16px;"></i>` : ``}</span>
+            <span>${label}</span>
+          </button>`;
+        }).join('');
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // SCROLL REVEAL & INITIALIZATION
+    // =========================================================================
+    function initRevealObserver() {
+      const sections = document.querySelectorAll('.reveal-section');
+      if (!('IntersectionObserver' in window)) {
+        sections.forEach(s => s.classList.add('is-visible'));
+        return;
+      }
+      const obs = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      sections.forEach(s => obs.observe(s));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderSpread();
+      renderRoster();
+      renderCharacterSpotlight();
+      initCanadaMap();
+      renderThemeDetail();
+      renderAgeGuide();
+      renderPledgeList();
+      initRevealObserver();
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
